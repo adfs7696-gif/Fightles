@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fightless</title>
-<meta name="claude:search" content="Ladebildschirm für das Horrorspiel Fightless mit rotem Mond, Zaun und Wachturm. Ein roter Balken lädt bis 100 Prozent, dann kann man sich mit einem Spielernamen anmelden.">
+<meta name="claude:search" content="Ladebildschirm für das Horrorspiel Fightless mit rotem Mond, Zaun und Wachturm. Ein roter Balken lädt bis 100 Prozent, dann kann man sich mit Google anmelden.">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;color-scheme:dark;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#000;--text:#e8e4e4;--rot:#ff1a22}
@@ -16,8 +16,8 @@ body{display:grid;place-items:center}
 .balken div{height:100%;width:0;border-radius:9cqw;background:linear-gradient(#ff7a7a,var(--rot) 45%,#a8000a)}
 .zahl{top:78.6%}
 .login{position:absolute;left:0;right:0;top:70%;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:max(14px,2.2cqw)}
-.login input,.login button{font:inherit;padding:.7em 1em;border:1px solid var(--rot);border-radius:2em;background:#0a0000;color:var(--text)}
-.login input{width:min(60cqw,18em)}
+.login button{font:inherit;padding:.7em 1em;border:1px solid var(--rot);border-radius:2em;background:#0a0000;color:var(--text)}
+.login span{width:100%;text-align:center;text-shadow:0 0 6px #000}
 .login button{background:#a8000a;cursor:pointer;box-shadow:0 0 12px var(--rot)}
 [hidden]{display:none!important}
 </style>
@@ -27,27 +27,47 @@ body{display:grid;place-items:center}
   <div class="text" role="status">Loading...</div>
   <div class="balken"><div></div></div>
   <div class="text zahl">0%</div>
-  <form class="login" hidden>
-    <input aria-label="Spielername" placeholder="Spielername" maxlength="16" required pattern=".*\S.*">
-    <button>Anmelden</button>
-  </form>
+  <div class="login" hidden>
+    <button id="login">Mit Google anmelden</button>
+    <span id="hallo" role="status"></span>
+    <button id="out" hidden>Abmelden</button>
+  </div>
 </div>
 <script>
 const t=document.querySelector('[role=status]'),z=document.querySelector('.zahl'),f=document.querySelector('.balken div');
 let p=0;
-const form=document.querySelector('.login'),feld=form.querySelector('input');
-try{feld.value=localStorage.getItem('name')||''}catch(e){}
-function anmelden(){t.hidden=z.hidden=f.parentElement.hidden=true;form.hidden=false}
-form.onsubmit=e=>{
-  e.preventDefault();const n=feld.value.trim();
-  try{localStorage.setItem('name',n)}catch(e){}
-  form.hidden=true;t.hidden=false;t.textContent='Willkommen, '+n;
-};
+function anmelden(){t.hidden=z.hidden=f.parentElement.hidden=true;document.querySelector('.login').hidden=false}
 (function weiter(){
   p=Math.min(100,p+1+Math.random()*2);
   f.style.width=p+'%';z.textContent=Math.floor(p)+'%';
   if(p<100)setTimeout(weiter,100);else setTimeout(anmelden,500);
 })();
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+const auth=getAuth(initializeApp({
+ apiKey:"AIzaSyAo_gLT2CaHA6mCLPPFbI9fsIVPz8Ukfyw",
+ authDomain:"splittersquad-b108f.firebaseapp.com",
+ projectId:"splittersquad-b108f",
+ storageBucket:"splittersquad-b108f.firebasestorage.app",
+ messagingSenderId:"989010174265",
+ appId:"1:989010174265:web:abcb45715370d4c9ff88e8"
+}));
+auth.languageCode="de";
+const $=id=>document.getElementById(id);
+const hinweis="Die Google-Anmeldung geht nicht per Doppelklick. Lade die Datei auf deine Webseite hoch oder öffne sie über localhost.";
+if(location.protocol==="file:")$("hallo").textContent=hinweis;
+onAuthStateChanged(auth,u=>{
+ $("login").hidden=!!u;$("out").hidden=!u;
+ $("hallo").textContent=u?"Willkommen, "+(u.displayName||"Spieler")+"!":location.protocol==="file:"?hinweis:"";
+});
+$("login").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(f=>{
+ $("hallo").textContent=location.protocol==="file:"?hinweis:
+  f.code==="auth/unauthorized-domain"?"Diese Domain fehlt in Firebase unter Authentication, Einstellungen, Autorisierte Domains.":
+  "Anmeldung fehlgeschlagen ("+f.code+")";
+});
+$("out").onclick=()=>signOut(auth);
 </script>
 </body>
 </html>
